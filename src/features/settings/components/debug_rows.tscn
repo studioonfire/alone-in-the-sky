@@ -1,0 +1,30 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/features/settings/components/debug_rows.gd" id="1_rows"]
+
+[node name="DebugRows" type="GridContainer"]
+mouse_filter = 1
+columns = 2
+script = ExtResource("1_rows")
+
+[node name="DebugInfoLabel" type="Label" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+
+[node name="DebugInfo" type="CheckButton" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="PseudolocalizationLabel" type="Label" parent="."]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+
+[node name="Pseudolocalization" type="CheckButton" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+size_flags_horizontal = 3
+layout_mode = 2

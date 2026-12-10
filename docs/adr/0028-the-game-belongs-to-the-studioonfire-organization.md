@@ -9,3 +9,7 @@ The repository is public during development because a private repository on GitH
 - **The owner's personal account**: no setup, and a later transfer keeps redirects, but it ties the game and its secrets to one person.
 - **An organization the owner already belongs to (`organizationonfire`)**: no setup, but its name does not match the studio name the application ID uses.
 - **A private repository**: hides the code, but loses branch protection and unlimited CI on the free plan.
+
+## Amended 2026-12-10 (dev, not debug)
+
+Dev builds add `.dev` to the application ID, not `.debug` (ADR 0017).

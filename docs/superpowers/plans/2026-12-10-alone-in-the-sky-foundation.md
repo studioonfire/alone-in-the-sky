@@ -4,6 +4,8 @@
 
 **Goal:** An empty Godot mobile game — launch straight into the Sky, one Menu button, a Settings Overlay, lifecycle-safe persistence, one Clock, EN/IT, both orientations — held to the strictest GDScript gates, built by CI into a debug APK that installs on the owner's Android phone, with every decision in an ADR and every layer explained in a guide.
 
+**Status:** implemented (uncommitted) @ 2026-12-10T17:09:06Z
+
 **Architecture:** One Godot project at the repository root, grouped by feature (`features/<feature>/` + `shared/`, ADR 0010), living on a case-sensitive APFS volume (ADR 0026). Five autoloads own all state and platform glue (`Clock`, `Settings`, `Save`, `Lifecycle`, `DebugInfo`); the Sky is the only scene the player sees and hosts Overlays on top of itself (ADR 0006). Built from Godot built-ins only (ADR 0011); packages only for tooling (formatter, linter, gdUnit4, CI actions).
 
 **Tech Stack:** Godot 4.7.2-stable (or the newest stable gdUnit4 supports, Task 1), GDScript, gdUnit4 6.2.3, GDQuest GDScript-formatter 0.28.0, gdtoolkit 4.5.0 (gdlint, gdradon), prek 0.6.1, GitHub Actions (`chickensoft-games/setup-godot@v2`), Git LFS.
@@ -378,8 +380,8 @@ docs/.gdignore docs/guides/*.md                                          (spread
   - `commits` (pull requests only): checkout with full history; `env: BASE_REF: ${{ github.base_ref }}`; for each commit in `"origin/$BASE_REF"..HEAD` (merge commits skipped), write its message to a file and run `prek run commitlint --hook-stage commit-msg --commit-msg-filename <file>` (ADR 0015).
   - `godot`: checkout with `lfs: false`; `git lfs ls-files -l > .lfs-ids`; restore `actions/cache` on `.git/lfs` keyed on `hashFiles('.lfs-ids')`; `git lfs pull` (ADR 0020); `chickensoft-games/setup-godot@v2` (`version` from `.godot-version`, `use-dotnet: false`, `include-templates: false`); `GODOT_BIN=godot` to `$GITHUB_ENV`; `tools/godot.sh --headless --path . --import || true`; `shell: bash` load gate `2>&1 | tee load.log` then `! grep -E 'SCRIPT ERROR|Parse Error' load.log`; `tools/test.sh`; upload gdUnit4's report folder as an artifact `if: always()`.
 - [x] **Step 2: Verify locally** — `prek run --all-files` (actionlint, zizmor pedantic, yamllint) → PASS.
-- [ ] **Step 3: 🧑 Owner checkpoint B** — `/iso-commit`, `/iso-push --no-merge`: pushes `feat/foundation` and opens **the** foundation pull request without merging; `gates`, `commits`, `godot` run on it. Add the three as required checks on `dev`. From now on every task ends with the owner pushing to this same PR.
-- [ ] **Step 4: 🧑 Owner — prove the gate in CI on a throwaway branch:** `git switch -c probe/load-gate`, add the Task 4 probe, `/iso-commit`, `/iso-push --no-merge` → that PR's `godot` job FAILS at the load gate; close it, delete the branch, `git switch feat/foundation`. The foundation PR never carries the probe.
+- [x] **Step 3: 🧑 Owner checkpoint B** — *Done differently (2026-12-10): the owner ran `/iso-push --pr`, so PR #1 merged into `dev` after Task 13 instead of staying open; `gates`, `commits` and `godot` are required checks on `dev` (GitHub Actions app). Tasks 14–16 land through their own branch and pull request.* Original: `/iso-commit`, `/iso-push --no-merge`: pushes `feat/foundation` and opens **the** foundation pull request without merging; `gates`, `commits`, `godot` run on it. Add the three as required checks on `dev`. From now on every task ends with the owner pushing to this same PR.
+- [x] **Step 4: 🧑 Owner — prove the gate in CI on a throwaway branch:** *Done 2026-12-10, PR #2: the local pre-push hook refused the push first; pushed with `SKIP=godot-gate`, `godot` failed at the load gate (`load_all: 4 failures`), `gates` and `commits` passed, the PR read BLOCKED; closed unmerged, branch deleted.* `git switch -c probe/load-gate`, add the Task 4 probe, `/iso-commit`, `/iso-push --no-merge` → that PR's `godot` job FAILS at the load gate; close it, delete the branch, `git switch feat/foundation`. The foundation PR never carries the probe.
 - [x] **Step 5: `docs/guides/ci-and-builds.md`** § Checks — what each job proves, why the log grep, why the gates job skips LFS, how to read the report. `## History and gotchas`.
 
 ### Task 14: Android — preset, stable debug key, APK inspection, `android.yml`
@@ -394,24 +396,26 @@ docs/.gdignore docs/guides/*.md                                          (spread
 
 - Consumes: decision G4 — `<APP_ID>` is `com.studioonfire.aloneinthesky` (ADR 0028).
 - Produces: artifact `alone-in-the-sky-android-debug` (`alone-in-the-sky-debug.apk`); secrets `ANDROID_DEBUG_KEYSTORE_B64`, `ANDROID_DEBUG_KEYSTORE_PASSWORD`; `tools/ci/check-apk.sh <apk> <expected-package> <expected-version-code>`.
-- [ ] **Step 1: Preset `Android`** (editor: Project → Export): `gradle_build/use_gradle_build=false`; `package/unique_name="com.studioonfire.aloneinthesky.debug"`; `package/name="Alone in the Sky (debug)"`; `version/name=""`; `version/code=1` (CI overrides); `permissions/vibrate=true` and no other permission; `architectures/arm64-v8a=true`, others false (every phone in scope is 64-bit ARM; smaller APK; explained in `ci-and-builds.md`); `user_data_backup/allow=false` (ADR 0008); `screen/immersive_mode=true` (bars hidden so the Sky has the whole window, ADR 0006); `exclude_filter="*/tests/*, addons/gdUnit4/*, addons/GDQuest_GDScript_formatter/*, tools/*"`; `include_filter="app/build_info.json"`; keystore fields empty. Preset `Android (OpenGL check)`: a copy with `command_line/extra_args="--rendering-method gl_compatibility"`, `package/unique_name="com.studioonfire.aloneinthesky.debug.gl"` (ADR 0017's `.debug` suffix), name `Alone in the Sky (GL)` — local only, for Task 15. `grep -i password export_presets.cfg` → only empty values.
-- [ ] **Step 2: `tools/ci/check-apk.sh`** (bash): `"$ANDROID_HOME"/build-tools/36.1.0/aapt2 dump badging` (not on `PATH` after setup-android) must show `package: name='<pkg>'`, `versionCode='<code>'`, `sdkVersion:'24'` (if the prebuilt template reports another value, record it in ADR 0004 and assert that one), `targetSdkVersion:'36'`, and exactly the `uses-permission` lines for `VIBRATE`; `unzip -l` must list no path containing `/tests/` or `gdUnit4`; prints the APK size in MiB and fails above 60 MiB. Each failure prints what it found.
-- [ ] **Step 3: 🧑 Owner — the stable debug key, outside the repo:** `keytool -genkeypair -v -keystore "$HOME/secure/alone-in-the-sky-debug.keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass <pw> -keypass <pw> -dname "CN=Android Debug,O=Android,C=US"` (same password twice — Godot requires it); password in the password manager; `base64 -i <keystore> | gh secret set ANDROID_DEBUG_KEYSTORE_B64`; `gh secret set ANDROID_DEBUG_KEYSTORE_PASSWORD`.
-- [ ] **Step 4: `android.yml`** — `on: pull_request`, `push` to `dev`, `workflow_dispatch`; Task 13's hardening; the job runs only where secrets exist (`if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository` — forks get none); LFS exactly as Task 13; Temurin 17; `android-actions/setup-android` with `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`; setup-godot (`.godot-version`, `use-dotnet: false`, `include-templates: true`), `GODOT_BIN=godot`; import + load gate as Task 13; `app/build_info.json` = `{"commit": "${GITHUB_SHA}"}`; version code from `VERSION` = `max(1, major*1000000 + minor*1000 + patch)` (`0.0.0` would give 0) written into the preset with `sed`, then `grep` that it changed; keystore decoded into `$RUNNER_TEMP`; `mkdir -p build/android` (the target folder must exist), then `tools/godot.sh --headless --path . --export-debug "Android" build/android/alone-in-the-sky-debug.apk` with `GODOT_ANDROID_KEYSTORE_DEBUG_PATH`, `_USER=androiddebugkey`, `_PASSWORD`; `tools/ci/check-apk.sh build/android/alone-in-the-sky-debug.apk com.studioonfire.aloneinthesky.debug <code>`; size into `$GITHUB_STEP_SUMMARY`; upload the artifact.
-- [ ] **Step 5: Verify locally** — `prek run --all-files` → PASS; `mkdir -p build/android`, a local export + `tools/ci/check-apk.sh` → PASS; break it on purpose (temporarily drop `*/tests/*` from the filter) → `check-apk.sh` FAILS naming a test file; restore.
+- [x] **Step 1: Preset `Android`** (editor: Project → Export): `gradle_build/use_gradle_build=false`; `package/unique_name="com.studioonfire.aloneinthesky.debug"`; `package/name="Alone in the Sky (debug)"`; `version/name=""`; `version/code=1` (CI overrides); `permissions/vibrate=true` and no other permission; `architectures/arm64-v8a=true`, others false (every phone in scope is 64-bit ARM; smaller APK; explained in `ci-and-builds.md`); `user_data_backup/allow=false` (ADR 0008); `screen/immersive_mode=true` (bars hidden so the Sky has the whole window, ADR 0006); `exclude_filter="*/tests/*, addons/gdUnit4/*, addons/GDQuest_GDScript_formatter/*, tools/*"`; `include_filter="app/build_info.json"`; keystore fields empty. Preset `Android (OpenGL check)`: a copy with `command_line/extra_args="--rendering-method gl_compatibility"`, `package/unique_name="com.studioonfire.aloneinthesky.debug.gl"` (ADR 0017's `.debug` suffix), name `Alone in the Sky (GL)` — local only, for Task 15. `grep -i password export_presets.cfg` → only empty values.
+- [x] **Step 2: `tools/ci/check-apk.sh`** (bash): `"$ANDROID_HOME"/build-tools/36.1.0/aapt2 dump badging` (not on `PATH` after setup-android) must show `package: name='<pkg>'`, `versionCode='<code>'`, `sdkVersion:'24'` (if the prebuilt template reports another value, record it in ADR 0004 and assert that one), `targetSdkVersion:'36'`, and exactly the `uses-permission` lines for `VIBRATE`; `unzip -l` must list no path containing `/tests/` or `gdUnit4`; prints the APK size in MiB and fails above 60 MiB. Each failure prints what it found.
+- [x] **Step 3: 🧑 Owner — the stable debug key, outside the repo:** `keytool -genkeypair -v -keystore "$HOME/secure/alone-in-the-sky-debug.keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass <pw> -keypass <pw> -dname "CN=Android Debug,O=Android,C=US"` (same password twice — Godot requires it); password in the password manager; `base64 -i <keystore> | gh secret set ANDROID_DEBUG_KEYSTORE_B64`; `gh secret set ANDROID_DEBUG_KEYSTORE_PASSWORD`.
+- [x] **Step 4: `android.yml`** — `on: pull_request`, `push` to `dev`, `workflow_dispatch`; Task 13's hardening; the job runs only where secrets exist (`if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository` — forks get none); LFS exactly as Task 13; Temurin 17; `android-actions/setup-android` with `platform-tools`, `build-tools;36.1.0`, `platforms;android-36`; setup-godot (`.godot-version`, `use-dotnet: false`, `include-templates: true`), `GODOT_BIN=godot`; import + load gate as Task 13; `app/build_info.json` = `{"commit": "${GITHUB_SHA}"}`; version code from `VERSION` = `max(1, major*1000000 + minor*1000 + patch)` (`0.0.0` would give 0) written into the preset with `sed`, then `grep` that it changed; keystore decoded into `$RUNNER_TEMP`; `mkdir -p build/android` (the target folder must exist), then `tools/godot.sh --headless --path . --export-debug "Android" build/android/alone-in-the-sky-debug.apk` with `GODOT_ANDROID_KEYSTORE_DEBUG_PATH`, `_USER=androiddebugkey`, `_PASSWORD`; `tools/ci/check-apk.sh build/android/alone-in-the-sky-debug.apk com.studioonfire.aloneinthesky.debug <code>`; size into `$GITHUB_STEP_SUMMARY`; upload the artifact.
+- [x] **Step 5: Verify locally** — `prek run --all-files` → PASS; `mkdir -p build/android`, a local export + `tools/ci/check-apk.sh` → PASS; break it on purpose (temporarily drop `*/tests/*` from the filter) → `check-apk.sh` FAILS naming a test file; restore.
 - [ ] **Step 6: 🧑 Owner** — push to the PR; download the artifact from two runs; `"$ANDROID_HOME"/build-tools/36.1.0/apksigner verify --print-certs` shows the same SHA-256 on both (ADR 0017).
-- [ ] **Step 7: `ci-and-builds.md` § Android** — toolchain and why, the stable key, the `.debug` package, version-code formula and its 999 ceiling per part, APK checks, the OpenGL preset, the arm64-only and immersive choices; gotcha: docs vs template SDK versions (research-platform "Discrepancies" 1). Also § iOS (one paragraph: none until the Apple account — ADR 0018).
+- [x] **Step 7: `ci-and-builds.md` § Android** — toolchain and why, the stable key, the `.debug` package, version-code formula and its 999 ceiling per part, APK checks, the OpenGL preset, the arm64-only and immersive choices; gotcha: docs vs template SDK versions (research-platform "Discrepancies" 1). Also § iOS (one paragraph: none until the Apple account — ADR 0018).
 
 ---
 
 ## Phase 3 — On the phone, docs, landing
+
+**Done differently (2026-12-10):** the preset also excludes `reports/*` (gdUnit4's HTML report was being exported); `app/build_info.json` takes the pull request's head SHA rather than `GITHUB_SHA`, which on a pull request is a merge commit no clone has. `minSdkVersion` is 24 as ADR 0004 says; the first APK is 27 MiB. Renamed on the owner's word (ADRs 0017 and 0028 amended): `.dev` where this task says `.debug`, `alone-in-the-sky-dev.apk`, artifact `alone-in-the-sky-android-dev`, secrets `ANDROID_DEV_KEYSTORE_B64` and `_PASSWORD`, key alias `dev`. The owner let the agent run Step 3: the password was generated and kept in the macOS Keychain. CI and laptops build through `tools/export.sh dev`, the one file with Godot's `debug` names.
 
 ### Task 15: Device test
 
 **Files:**
 
 - Create: `docs/guides/device-testing.md`
-- [ ] **Step 1: Write `device-testing.md`** — install (`adb install -r …`), logs (`adb logcat -s godot`, `adb shell run-as com.studioonfire.aloneinthesky.debug ls files/logs`), and this checklist with each line's expected result:
+- [x] **Step 1: Write `device-testing.md`** — install (`adb install -r …`), logs (`adb logcat -s godot`, `adb shell run-as com.studioonfire.aloneinthesky.debug ls files/logs`), and this checklist with each line's expected result:
   1. Launch → dark Sky, title, Menu button; overlay `driver vulkan`.
   2. Rotate, with and without Settings open → layout follows; nothing under notch, cutout or navigation bar.
   3. Menu button → Settings button appears; tap the Sky → hides; Back with it revealed → hides, game stays.
@@ -427,20 +431,25 @@ docs/.gdignore docs/guides/*.md                                          (spread
   13. **Tablet once:** an Android 36 tablet emulator (`avdmanager create avd … -d pixel_tablet`), lines 1–3 in both orientations (ADR 0005).
 - [ ] **Step 2: 🧑 Owner** — run the checklist on the Android 10+ phone; each failing line becomes a `History and gotchas` entry and a fix with a regression test in the owning task's files, pushed to the PR.
 
+**Found on the tablet emulator (2026-12-10):** one Back press reached the game twice (Godot #123454, Android 16 with a Back key), so Back with Settings open quit the game. `AppLifecycle` now counts one Back per `KEY_BACK` press, with three tests (Task 8's files); a first guard that counted process frames was wrong, because the second delivery arrives on key release. Checked with a held key on Android 16 and 15 emulators. The owner's Step 2 stays open.
+
 ### Task 16: Remaining guides, README, landing, quitestars
 
 **Files:**
 
 - Create: `docs/guides/game-lifecycle.md`, `docs/guides/getting-started.md`
 - Modify: `README.md`, `AGENTS.md` (Guides table complete)
-- [ ] **Step 1: `game-lifecycle.md`** (short: one paragraph per phase) — concept → pre-production → vertical slice → production → alpha → beta → launch → live ops (spec §9); what each produces, what ends it, where this repo is now (end of the foundation; next: a vertical slice of one trip using the Clock). Link ADRs 0021–0022 as the "later" list. `## History and gotchas`.
-- [ ] **Step 2: `getting-started.md`** — two paths: **full** (APFS home, install list, prek, run, gates) and **music only** (Godot + git-lfs + a git client; where game-ready audio goes; buses Music/SFX; what not to commit — ADR 0020); how a change reaches `dev` (PR-only). `## History and gotchas`.
-- [ ] **Step 3: `README.md`** — allonfire `writing.md` shape: centred header, two sentences, three run commands, where-things-are table, links to guides and `CONTEXT.md`.
+- [x] **Step 1: `game-lifecycle.md`** (short: one paragraph per phase) — concept → pre-production → vertical slice → production → alpha → beta → launch → live ops (spec §9); what each produces, what ends it, where this repo is now (end of the foundation; next: a vertical slice of one trip using the Clock). Link ADRs 0021–0022 as the "later" list. `## History and gotchas`.
+- [x] **Step 2: `getting-started.md`** — two paths: **full** (APFS home, install list, prek, run, gates) and **music only** (Godot + git-lfs + a git client; where game-ready audio goes; buses Music/SFX; what not to commit — ADR 0020); how a change reaches `dev` (PR-only). `## History and gotchas`.
+- [x] **Step 3: `README.md`** — allonfire `writing.md` shape: centred header, two sentences, three run commands, where-things-are table, links to guides and `CONTEXT.md`.
+*Step 3 done differently (2026-12-10): a plain Markdown header, because `rumdl` rejects the HTML of a centred one and an exception would need an ADR.*
 - [ ] **Step 4: Verify** — `grep -L '## History and gotchas' docs/guides/*.md` prints nothing; `prek run --all-files` and the pre-push stage → PASS; the PR is green.
-- [ ] **Step 5: 🧑 Owner checkpoint C — land it:** `/iso-push` merges the foundation PR into `dev` (cuts `0.1.0`, runs `.iso/release-hook`).
+- [ ] **Step 5: 🧑 Owner checkpoint C — land it:** *Now the Tasks 14–16 pull request; it cuts `0.1.0`, since PR #1 introduced `VERSION` and so left nothing to release.* Original: `/iso-push` merges the foundation PR into `dev` (cuts `0.1.0`, runs `.iso/release-hook`).
 - [ ] **Step 6: 🧑 Owner — retire quitestars:** one line at the top of its `README.md` — "Archived. Continued as alone-in-the-sky." with the link — through its own `/iso-commit` + `/iso-push`, then `gh repo archive IsaiaScope/quitestars`. Nothing is copied from it (ADR 0001).
 
 ---
+
+**Moved after Task 16 (2026-12-10):** the owner asked for the game's code under `src/`; the paths in this plan are the ones from before the move (ADR 0010, amended).
 
 ## Review fixes (2026-12-10)
 
@@ -488,7 +497,7 @@ Not changed: accepting `InputEventScreenTouch` too, because `emulate_mouse_from_
 
 - `AGENTS.md` — applied: written in Task 2; its Always rules hold for every later task, Commands and Idioms grow in Tasks 3–4
   > Never commit, push or open a pull request unless the owner asks.
-- `docs/adr/0029-plans-and-code-are-checked-against-the-godot-skills-then-the-docs.md` — applied: § Review fixes; skills loaded for this review: `godot-code-review`, `gdscript-patterns`, `scene-organization`, `save-load`, `localization`, `mobile-development`, `responsive-ui`, `godot-testing`, `input-handling`, `godot-ui`
+- `docs/adr/0029-plans-and-code-are-checked-against-the-godot-skills-then-the-docs.md` — applied: § Review fixes; skills loaded for this review: `godot-code-review`, `gdscript-patterns`, `scene-organization`, `save-load`, `localization`, `mobile-development`, `responsive-ui`, `godot-testing`, `input-handling`, `godot-ui`; Tasks 14–15 also `export-pipeline` and `mobile-development`
   > every plan and every review checks each task, in this order, against:
 - `docs/guides/gdscript-style.md` — applied: § Review fixes; Tasks 14–16 follow it
   > A component reads no autoload.
@@ -566,6 +575,12 @@ Not changed: accepting `InputEventScreenTouch` too, because `emulate_mouse_from_
   > When your output names a domain concept (an issue title, a test name, a
 - `docs/research/2026-12-10-gdscript-quality-gates.md`, `docs/research/2026-12-10-ci-and-addons.md`, `docs/research/2026-12-10-godot-mobile-platform.md` — applied: configs copied in Tasks 2–4, CI steps in Tasks 13–14
   > **Recommended gate:**
+- `docs/guides/device-testing.md` — applied: written in Task 15; the owner's checklist, and the tablet run uses the OpenGL build
+  > Run it on a phone with Android 10 or newer.
+- `docs/guides/getting-started.md` — applied: written in Task 16
+  > Nothing is pushed to `dev`, `test` or `prod` directly.
+- `docs/guides/game-lifecycle.md` — applied: written in Task 16; it carries the dev and test environment names
+  > **Vertical slice** is next: one trip, from choosing a destination to arriving, measured with the Clock (ADR 0025).
 - Not applicable: `docs/adr/0021-server-time-is-the-authority-and-the-game-plays-offline.md` — no network code; only its rules travel through ADR 0025
 - Not applicable: `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` — the plan files no GitHub issues and applies no labels; FIRE-54 lives on the iso skills' separate work-tracking board
 
@@ -578,6 +593,26 @@ Reviewer: fresh subagent (first pass, 27 findings) and a second fresh gap review
 - [x] Gap review, fixed: missing-vs-corrupt and backup rotation (ADR 0008, Task 6); IDs and no identity in the Save; debounced saves (ADR 0007); version code (ADR 0019); APK inspection (Task 14); pre-push + Stop hooks, check-only edit hook (ADRs 0015, 0023); one test runner with throwaway user folder (ADR 0014); strict-warning spike (Task 4); escape valve (ADR 0012); doc-lint config (Task 3); LFS patterns/quota/CI (ADR 0020); load gate instantiation (ADR 0013); translation completeness (Task 7); debug file logging and overlay toggle (Tasks 4, 11–12); device checklist lines 2, 5, 7–10, 12–13 (Task 15); commit lint in CI and Godot-version drift hook (ADR 0015); formatter version check (ADR 0012); touch targets and contrast (Task 4); generated files excluded, not edited (Task 3); short game-lifecycle guide
 - [x] Third pass (fresh reviewer, 30 findings), all fixed: tracker wording; `godot-gate` pre-push hook with import, guarded until Task 4 (also unblocks checkpoint A and early agent stops); Stop hook runs tests (ADR 0023 amended); clock injected into `SaveStore`; Settings backup rotation and its test; 96-px touch minimum through `custom_minimum_size` (themes cannot set it); new-ADR rule for gdUnit4 exceptions; debug pseudolocalization switch; `.debug.gl` package; vertical-slice phase; unexplained settings documented; load gate no longer skips `tools/ci`; tests for every setter, resume and Escape; `SkyMenu` → `MenuButtons`, `DebugOverlay` → `DebugInfo` (glossary); load gate counts runtime errors through a `Logger` and puts scenes in the tree (ADR 0027 escape valve); `--headless` and any-non-zero in `tools/test.sh`; `reports/` ignored; `mkdir -p` before exports; LFS cache order; `BASE_REF` through `env`; `--rendering-method gl_compatibility`; exact `<pin>.stable` match; full `aapt2`/`apksigner` paths; fork guard; version code ≥ 1; Debug info switch moved to Task 12; CI probe on a throwaway branch by the owner; `tools/ci/check-apk.sh` path; `tools/hooks/.gdignore`; ADR 0003 recorded after the spike; resources before import; runner before spike; `.gitignore` modified not created; formatter version read from the tag comment; agent-hook paths made relative; unmigratable Save treated as corrupt
 
+Tasks 14–16: fresh subagent `godot-prompter:godot-code-reviewer`, 2026-12-10
+
+- [x] features/lifecycle/app_lifecycle.gd:1 frame-count Back guard failed on a real press (second delivery on key release); Godot #123454; fixed, keyed on the KEY_BACK press
+- [x] README.md:12 and docs/guides/getting-started.md:21 a fresh clone cannot run before an import; docs/guides/tooling.md; fixed
+- [x] docs/guides/ci-and-builds.md:19 claimed nobody can merge past the checks; branch protection has enforce_admins off; fixed (text; protection unchanged)
+- [x] docs/guides/tooling.md:124 package still `.debug`; ADR 0017 amendment; fixed
+- [x] docs/guides/device-testing.md:11 `gh run download` does not overwrite; gh manual; fixed
+- [x] docs/guides/ci-and-builds.md:57 key recipe never stored the password in the Keychain; AGENTS.md Always rules; fixed
+- [x] docs/guides/device-testing.md:46 and ci-and-builds.md local export skipped the load gate; ADR 0013; fixed
+- [x] docs/guides/getting-started.md:43 only the hooks named for commit messages; ADR 0015; fixed
+- [x] docs/guides/game-lifecycle.md:9 phase table contradicted its own paragraphs; docs/adr/0018; fixed
+- [x] docs/guides/device-testing.md:69 debug-corner gotcha lacked cause and fix; AGENTS.md Always rules; fixed
+- [x] docs/superpowers/plans/2026-12-10-alone-in-the-sky-foundation.md:492 export and mobile skills unrecorded; ADR 0029; fixed
+
 ## Open decisions
 
 - None. G4 was decided on 2026-12-10: organization `studioonfire`, public repository, application ID `com.studioonfire.aloneinthesky` (ADR 0028).
+
+## Implementation Log
+
+- Implemented: 2026-12-10T17:09:15Z
+- Workspace: branch — feat/android
+- Committed: no — awaiting user review

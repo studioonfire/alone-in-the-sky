@@ -60,7 +60,7 @@ repos:
         language: pygrep
         entry: 'Time\.get_(unix_time_from_system|datetime|date|time|ticks_msec|ticks_usec)|OS\.get_unix_time'
         types: [gdscript]
-        exclude: ^features/clock/
+        exclude: ^src/features/clock/
       - id: class-name-file
         name: a script's file name is its class_name in snake_case
         language: system
@@ -76,7 +76,7 @@ repos:
         language: pygrep
         entry: '(?<![\w.])load\('
         types: [gdscript]
-        files: ^(features|shared)/
+        files: ^src/
         exclude: /tests/
       - id: forbid-signing-material
         name: forbid keystores / signing files / build outputs

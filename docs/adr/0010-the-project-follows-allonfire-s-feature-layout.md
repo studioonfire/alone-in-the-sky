@@ -8,3 +8,7 @@ The Godot project lives at the repository root. Files are grouped by feature, th
 - **Godot project in a subfolder** (`game/`, as quitestars did): separates tooling from the game, but every command and CI step carries the extra path.
 
 Source: <https://docs.godotengine.org/en/stable/tutorials/best_practices/project_organization.html>.
+
+## Amended 2026-12-10 (the game lives in `src/`)
+
+`features/`, `shared/` and `app/` moved to `src/features/`, `src/shared/` and `src/app/`, on the owner's word: the root keeps the project files, and every line of the game sits under one folder. The feature layout and its rules are unchanged. `project.godot` stays at the root and `addons/` stays where Godot looks for plugins, so no command gains a path. Earlier ADRs and plans name the old paths.

@@ -16,7 +16,7 @@ _exit_tree       when removed or freed; queue_free() frees at the end of the fra
 
 ## In this game
 
-- **Autoloads first.** `Clock`, `Settings`, `Save`, `Lifecycle` and `DebugInfo` live under `/root` and are ready before the main scene (`features/sky/sky.tscn`) enters the tree, so any scene may use them in `_ready`.
+- **Autoloads first.** `Clock`, `Settings`, `Save`, `Lifecycle` and `DebugInfo` live under `/root` and are ready before the main scene (`src/features/sky/sky.tscn`) enters the tree, so any scene may use them in `_ready`.
 - **Children before parents.** `Sky._ready` connects to `%MenuButtons` and `%OverlayHost`; it can, because both ran their own `_ready` first. A parent never needs to wait a frame for its children.
 - **`_init` builds, `_ready` wires.** `SaveStore` and `SettingsStore` create their debounce `Timer` in `_init` (no tree needed) and read their files in `_ready`. `OverlayHost` sets its anchors in `_init`, since it is created from code in tests.
 - **Calling down, signalling up.** A parent calls its children (`Sky` calls `OverlayHost.open()` and `MenuButtons.hide_buttons()`); a child tells its parent through a signal (`MenuButtons.overlay_requested`, `Overlay.closed`). An autoload talks to scenes only through signals (`Lifecycle.back_requested`).

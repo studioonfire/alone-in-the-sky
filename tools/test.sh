@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every gdUnit4 suite under res://features and res://shared (ADR 0014),
+# Runs every gdUnit4 suite under res://src (ADR 0014),
 # with a throwaway user folder so tests never touch the player's Save or
 # Settings. The same script runs locally, in the pre-push hook and in CI.
 set -euo pipefail
@@ -30,9 +30,12 @@ run/max_fps=0
 CFG
 trap 'rm -f override.cfg' EXIT
 
+# Godot would otherwise import the report's images, and export them.
+mkdir -p reports && : >reports/.gdignore
+
 status=0
 addons/gdUnit4/runtest.sh --godot_binary "${godot}" --headless --ignoreHeadlessMode \
-  -a res://features -a res://shared || status=$?
+  -a res://src || status=$?
 
 if [[ "${status}" -ne 0 ]]; then
   echo "test.sh: gdUnit4 exited with ${status} (100 = failures, 101 = warnings such as orphans)" >&2

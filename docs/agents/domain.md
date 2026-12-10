@@ -24,7 +24,7 @@ If any of these files don't exist yet, proceed silently. `/domain-modeling` and
 │   ├── guides/          how things work here, each ends with "History and gotchas"
 │   ├── research/        dated source notes behind the ADRs (not rules)
 │   └── superpowers/     specs/ and plans/
-└── (Godot project at the repo root: project.godot, app/, shared/, features/)
+└── (Godot project at the repo root: project.godot, src/app/, src/shared/, src/features/)
 ```
 
 ## Use the glossary's vocabulary

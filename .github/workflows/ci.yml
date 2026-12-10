@@ -89,13 +89,9 @@ jobs:
           include-templates: false
       - name: Use the installed Godot
         run: echo "GODOT_BIN=godot" >> "${GITHUB_ENV}"
-      - name: Import
-        run: tools/godot.sh --headless --path . --import || true
       - name: Load gate
         shell: bash
-        run: |
-          tools/godot.sh --headless --path . res://tools/ci/load_all.tscn 2>&1 | tee load.log
-          ! grep -E 'SCRIPT ERROR|Parse Error' load.log
+        run: tools/hooks/godot-gate.sh 2>&1 | tee load.log
       - name: Tests
         shell: bash
         run: tools/test.sh 2>&1 | tee test.log
