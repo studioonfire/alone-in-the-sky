@@ -6,7 +6,7 @@ A mobile game made with Godot 4 and GDScript, starting from an empty foundation:
 
 Every plan and every review checks each task in this order (ADR 0029). A plan lists what it loaded in `## Documentation checked`.
 
-1. **Skills.** Load the GodotPrompter skills for the task's area with the Skill tool and apply them:
+1. **Skills.** Load the GodotPrompter skills for the task's area and apply them:
 
    | Area | Skills (`godot-prompter:<name>`) |
    |---|---|
@@ -30,6 +30,7 @@ When they disagree, an ADR or this file wins over a skill, the official docs win
 ## Always
 
 - Before touching an area, read its guide below. The guides hold the full rules; this file holds only what every edit needs.
+- The repository serves any coding agent and any person, not one tool: rules live here and in `docs/`, logic lives in scripts under `tools/`, and a tool-specific file (`CLAUDE.md`, `.claude/`, `.codex/`) only points at them.
 - English everywhere: code, comments, docs, commits. Player-visible text only through `tr()` (ADR 0009).
 - Words follow `CONTEXT.md`: Sky, Overlay, Menu button, Overlay button, Back, Settings, Save, Server time. Never "screen", "menu item", "popup", "options", "savegame".
 - Every declaration has an explicit static type; `:=` is a compile error (ADR 0002). Follow the Idioms table below.
@@ -58,17 +59,18 @@ When they disagree, an ADR or this file wins over a skill, the official docs win
 | Gates on one file | `prek run --files <file>` |
 | Fix GDScript formatting | `gdscript-formatter --safe <file>` |
 | Import (creates `.uid` files) | `tools/godot.sh --headless --path . --import` |
-| Load gate | `tools/godot.sh --headless --path . res://tools/ci/load_all.tscn` |
+| Load gate (import first) | `tools/hooks/godot-gate.sh` |
 | Tests | `tools/test.sh` |
+| Android APK of an environment | `tools/export.sh dev` |
 
 ## Idioms
 
-Patterns that compile under the full warning set, proven by `shared/tests/strict_idioms_test.gd` (the strict-warning spike).
+Patterns that compile under the full warning set, proven by `src/shared/tests/strict_idioms_test.gd` (the strict-warning spike).
 
 | Pattern | Snippet | Why |
 |---|---|---|
 | A test-owned node | `var probe: Probe = auto_free(Probe.new())` | `auto_free` returns `Variant`; assigning it to a typed variable compiles and keeps the node typed |
-| A tap in a test | push an `InputEventMouseButton` press (`button_mask = MOUSE_BUTTON_MASK_LEFT`) then release with `get_viewport().push_input(event, true)`, awaiting `get_tree().process_frame` after each (`Taps.tap()` in `shared/tests/support/taps.gd`) | gdUnit4's `simulate_mouse_*` does not reach controls in headless runs, and without `true` the stretch transform moves the point off the control |
+| A tap in a test | push an `InputEventMouseButton` press (`button_mask = MOUSE_BUTTON_MASK_LEFT`) then release with `get_viewport().push_input(event, true)`, awaiting `get_tree().process_frame` after each (`Taps.tap()` in `src/shared/tests/support/taps.gd`) | gdUnit4's `simulate_mouse_*` does not reach controls in headless runs, and without `true` the stretch transform moves the point off the control |
 | Waiting a frame in a test | `await get_tree().process_frame` | awaiting gdUnit4's `@abstract` helpers (`await_input_processed()`, `assert_signal(...).is_emitted(...)`) is a `redundant_await` compile error |
 | Checking a signal in a test | `var seen: Array[int] = []` then `thing.changed.connect(func(value: int) -> void: seen.append(value))`, assert on `seen` | replaces `assert_signal`, which cannot be awaited under the strict set; a typed `Array` is shared by reference with the lambda |
 | A number from JSON | `var raw: float = doc.get("version", 0.0)` then `int(raw)` | JSON numbers are `float`; `int(doc.get(...))` does not compile (`int()` refuses a `Variant`) |
@@ -87,3 +89,6 @@ Patterns that compile under the full warning set, proven by `shared/tests/strict
 | `_init`, `_ready`, `@onready`, signals between scenes, translations in nodes | `node-lifecycle.md` |
 | GitHub Actions, required checks, CI logs and reports, builds | `ci-and-builds.md` |
 | naming, member order, doc comments, dependencies between scenes, best practices and errors to avoid | `gdscript-style.md` |
+| first day here, music-only setup, how a change reaches `dev` | `getting-started.md` |
+| a build on a phone, logs, the device checklist | `device-testing.md` |
+| the phases of the game and what comes next | `game-lifecycle.md` |

@@ -13,7 +13,7 @@ config_version=5
 config/name="Alone in the Sky"
 config/version="0.0.0"
 config/features=PackedStringArray("4.7", "Mobile")
-run/main_scene="res://features/sky/sky.tscn"
+run/main_scene="res://src/features/sky/sky.tscn"
 config/icon="res://icon.svg"
 config/quit_on_go_back=false
 run/max_fps=30
@@ -21,11 +21,11 @@ run/low_processor_mode=false
 
 [autoload]
 
-Clock="*res://features/clock/game_clock.gd"
-Settings="*res://features/settings/settings_store.gd"
-Save="*res://features/save/save_store.gd"
-Lifecycle="*res://features/lifecycle/app_lifecycle.gd"
-DebugInfo="*res://features/debug_info/debug_info_layer.gd"
+Clock="*res://src/features/clock/game_clock.gd"
+Settings="*res://src/features/settings/settings_store.gd"
+Save="*res://src/features/save/save_store.gd"
+Lifecycle="*res://src/features/lifecycle/app_lifecycle.gd"
+DebugInfo="*res://src/features/debug_info/debug_info_layer.gd"
 
 [debug]
 
@@ -92,7 +92,7 @@ enabled=PackedStringArray("res://addons/GDQuest_GDScript_formatter/plugin.cfg", 
 
 [gui]
 
-theme/custom="res://shared/assets/theme.tres"
+theme/custom="res://src/shared/assets/theme.tres"
 
 [input_devices]
 
@@ -100,10 +100,10 @@ pointing/emulate_touch_from_mouse=true
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://shared/translations/en.po", "res://shared/translations/it.po")
+locale/translations=PackedStringArray("res://src/shared/translations/en.po", "res://src/shared/translations/it.po")
 locale/fallback="en"
 pseudolocalization/expansion_ratio=0.3
-locale/translations_pot_files=PackedStringArray("res://features/settings/settings_overlay.gd", "res://features/settings/components/debug_rows.gd", "res://features/sky/components/menu_buttons.gd", "res://features/sky/game_sky.gd", "res://shared/components/overlay.gd")
+locale/translations_pot_files=PackedStringArray("res://src/features/settings/settings_overlay.gd", "res://src/features/settings/components/debug_rows.gd", "res://src/features/sky/components/menu_buttons.gd", "res://src/features/sky/game_sky.gd", "res://src/shared/components/overlay.gd")
 
 [rendering]
 

@@ -8,7 +8,7 @@ override.cfg
 # Builds and reports
 build/
 reports/
-app/build_info.json
+src/app/build_info.json
 
 # Atomic-write leftovers
 *.tmp

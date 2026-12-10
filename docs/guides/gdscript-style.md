@@ -44,7 +44,7 @@ Source: GDScript documentation comments. Enforced by: review.
 | Signals are named in the past tense (`closed`, `changed`, `button_tapped`) or as a request (`back_requested`). | GDScript style guide | review |
 | A scene known at edit time is a `preload` constant (`MenuButtons.SETTINGS_OVERLAY`), passed around as a `PackedScene`, never as a path string. `load()` is for paths that come from data. | Best practices: "Logic preferences" | `no-runtime-load` hook (game code) |
 | One list, one place: data several scripts need (the shipped languages, `SettingsStore.LANGUAGES`) lives on its owner, and everything else is built from it. | Clean code: DRY | review |
-| Shared behaviour goes in a base class or a `shared/utils/` script, not a copy: the Save and the Settings both extend `PersistentStore`. | Clean code: DRY | review |
+| Shared behaviour goes in a base class or a `src/shared/utils/` script, not a copy: the Save and the Settings both extend `PersistentStore`. | Clean code: DRY | review |
 | Use the engine's own state instead of a mirror of it: `is_queued_for_deletion()`, not a `_closed` flag. | Godot class reference | review |
 | An override of an engine virtual the base class also implements calls it: `super._ready()` in `SettingsOverlay`, whose base `Overlay` wires the backdrop there. | GDScript reference: "Inheritance" | review |
 | A node held across an `await` is checked with `is_instance_valid()` before use: the scene may have freed it meanwhile. | `Object` class reference | review |
@@ -54,7 +54,7 @@ Source: GDScript documentation comments. Enforced by: review.
 
 | Rule | Source | Enforced by |
 |---|---|---|
-| Taps are handled as an `InputEventMouseButton` that is pressed and has `button_index == MOUSE_BUTTON_LEFT`. A touch arrives as one too, because `input_devices/pointing/emulate_mouse_from_touch` is on by default; handling `InputEventScreenTouch` as well would handle every tap twice. Without the button check a wheel step or a right-click counts as a tap. Every background asks `TapInput.is_tap(event)` (`shared/utils/tap_input.gd`) instead of repeating the check. | Input docs: "Using InputEvent"; `InputEventMouseButton` reference | `overlay_test.gd`, `sky_test.gd` |
+| Taps are handled as an `InputEventMouseButton` that is pressed and has `button_index == MOUSE_BUTTON_LEFT`. A touch arrives as one too, because `input_devices/pointing/emulate_mouse_from_touch` is on by default; handling `InputEventScreenTouch` as well would handle every tap twice. Without the button check a wheel step or a right-click counts as a tap. Every background asks `TapInput.is_tap(event)` (`src/shared/utils/tap_input.gd`) instead of repeating the check. | Input docs: "Using InputEvent"; `InputEventMouseButton` reference | `overlay_test.gd`, `sky_test.gd` |
 | Action names are `StringName` literals: `event.is_action_pressed(&"ui_cancel")`. | GDScript reference: StringName | review |
 | Every device API has its Android permission in the export preset: `Input.vibrate_handheld` needs `VIBRATE`. | Android export docs | review (Task 14 export check) |
 
@@ -72,7 +72,7 @@ Source: GDScript documentation comments. Enforced by: review.
 | Rule | Source | Enforced by |
 |---|---|---|
 | `tr()` takes a string literal: `tr("Music")`, never `tr(variable)`. The template generator only finds literals. | Internationalization docs | `literal-tr` hook |
-| Every `tr()` literal is in `shared/translations/messages.pot` and translated in every `.po`. | ADR 0009 | `translations_test.gd` |
+| Every `tr()` literal is in `src/shared/translations/messages.pot` and translated in every `.po`. | ADR 0009 | `translations_test.gd` |
 | Every script that translates text is listed in `internationalization/locale/translations_pot_files`, or the editor's "Generate POT" drops its strings. | Internationalization docs: "Localization using gettext" | `translations_test.gd` |
 | Text that code sets is not translated again by the engine: a Control whose text comes from `tr()` in code, or an `OptionButton` whose items are language names, has `auto_translate_mode` set to disabled. | `Node.auto_translate_mode` docs | review |
 | A translated string with a value in it is translated first, then formatted: `tr("%d stars") % count`. A count that changes the words uses `tr_n()`. | Internationalization docs | `literal-tr` hook (the literal); review |
@@ -85,7 +85,7 @@ Source: GDScript documentation comments. Enforced by: review.
 |---|---|---|
 | A test that changes global state (locale, audio buses, pseudolocalization) restores it in `after_test()`, so a failing assertion cannot leak it into later tests. | gdUnit4 lifecycle | review |
 | A test never waits real seconds for a delay the code owns: the delay is a constructor argument (`SaveStore.new(..., save_delay_sec)`) and the test passes a short one. | Clean code: fast tests | review |
-| A test taps through `Taps.tap()` (`shared/tests/support/taps.gd`). | `AGENTS.md` § Idioms | review |
+| A test taps through `Taps.tap()` (`src/shared/tests/support/taps.gd`). | `AGENTS.md` § Idioms | review |
 
 ## Quitting
 
