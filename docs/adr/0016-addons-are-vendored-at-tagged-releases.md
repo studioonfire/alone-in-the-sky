@@ -8,3 +8,7 @@ Addons live in `addons/`, committed, each installed from a tagged release (or an
 - **GodotEnv**: requires the .NET SDK.
 
 Source: <https://godotengine.org/article/introducing-the-godot-asset-store/>.
+
+## Amended 2026-12-10 (local patches)
+
+An add-on that does not work with this project may carry a patch, as small as will do. Each one is listed in `addons/VERSIONS.md` with its reason and held by a test, so an update cannot drop it unnoticed.
