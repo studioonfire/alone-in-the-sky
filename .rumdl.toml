@@ -1,0 +1,6 @@
+# Prose is not hard-wrapped, so the line-length rule is off.
+[global]
+disable = ["MD013"]
+[per-file-ignores]
+# CLAUDE.md is a single @AGENTS.md import line
+"CLAUDE.md" = ["MD041"]

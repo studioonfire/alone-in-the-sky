@@ -1,0 +1,127 @@
+# Git hooks, run by prek (ADR 0015). Install once per clone:
+#   prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
+# Every rev is a commit SHA; the tag it points at is the comment after it.
+---
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+fail_fast: false
+exclude: ^(\.godot/|addons/)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500, --enforce-all]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: check-symlinks
+      - id: detect-private-key
+      - id: end-of-file-fixer
+        exclude: \.(tscn|tres|import|godot|cfg)$
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: trailing-whitespace
+        exclude: \.(tscn|tres|import|godot|cfg)$
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+
+  # GDScript (ADR 0012)
+  - repo: https://github.com/GDQuest/GDScript-formatter
+    rev: 468ca8d21a1a8a5d7d49285a4dcd5361ce7bf6ab  # 0.28.0
+    hooks:
+      - id: gdscript-formatter
+        args: [--check]
+  - repo: https://github.com/Scony/godot-gdscript-toolkit
+    rev: b7a4935fc6483d51837f7080598dad456f4f7645  # 4.5.0
+    hooks:
+      - id: gdlint
+
+  - repo: local
+    hooks:
+      - id: gdradon-cc
+        name: gdradon complexity <= B
+        language: python
+        additional_dependencies: ["gdtoolkit==4.5.0"]
+        entry: bash -c '! gdradon cc "$@" | grep -E " - [C-F] \("' --
+        types: [gdscript]
+      - id: no-lint-suppressions
+        name: forbid suppressions (warning_ignore / gdlint disable / fmt off)
+        language: pygrep
+        entry: '@warning_ignore|gdlint:\s*(disable|ignore)|gdlint-ignore|#\s*fmt:\s*off'
+        types: [gdscript]
+      - id: no-direct-time
+        name: only the Clock reads time (ADR 0025)
+        language: pygrep
+        entry: 'Time\.get_(unix_time_from_system|datetime|date|time|ticks_msec|ticks_usec)|OS\.get_unix_time'
+        types: [gdscript]
+        exclude: ^features/clock/
+      - id: forbid-signing-material
+        name: forbid keystores / signing files / build outputs
+        language: fail
+        entry: signing material and build outputs must never be committed
+        files: \.(keystore|jks|p12|pfx|pem|p8|mobileprovision|aab|apk|ipa)$|export_credentials\.cfg$
+      - id: uid-sidecar
+        name: every .gd/.gdshader has a committed .uid
+        language: system
+        entry: bash -c 'for f in "$@"; do [ -f "$f.uid" ] || { echo "missing $f.uid"; exit 1; }; done' --
+        files: \.(gd|gdshader)$
+      - id: godot-features
+        name: project.godot features match .godot-version
+        language: system
+        entry: tools/hooks/godot-features.sh
+        pass_filenames: false
+        files: ^(project\.godot|\.godot-version)$
+      - id: formatter-version
+        name: local gdscript-formatter matches the pinned release
+        language: system
+        entry: tools/hooks/formatter-version.sh
+        pass_filenames: false
+        always_run: true
+      - id: godot-gate
+        name: import, load gate and tests (ADR 0015)
+        language: system
+        entry: tools/hooks/godot-gate.sh --with-tests
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+  # Repository hygiene
+  - repo: https://github.com/editorconfig-checker/editorconfig-checker.python
+    rev: e8b4e28241a9ae8296ba6e4a491b5da4eda73283  # 3.11.1
+    hooks: [{id: editorconfig-checker, alias: ec}]
+  - repo: https://github.com/crate-ci/typos
+    rev: 530a344fe896d73d3051f14d9985d10463c95fba  # v1.53.0
+    hooks: [{id: typos}]
+  - repo: https://github.com/rvben/rumdl-pre-commit
+    rev: 0bed07a4161aeba394138efd3aa7ff0eb1e21e99  # v0.4.1
+    hooks: [{id: rumdl}]
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: 745eface02aef23e168a8afb6b5737818efbea95  # v0.11.0.1
+    hooks: [{id: shellcheck, args: [--severity=style, --enable=all]}]
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # v1.7.12
+    hooks: [{id: actionlint}]
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # v1.33.1
+    hooks: [{id: zizmor, args: [--persona=pedantic]}]
+  - repo: https://github.com/adrienverge/yamllint
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # v1.38.0
+    hooks: [{id: yamllint, args: [--strict]}]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # v8.30.1
+    hooks: [{id: gitleaks}]
+
+  # Commit messages (Conventional Commits, no package.json)
+  - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
+    rev: 1f1ac45c93d1c2ce36b71330252c489a5f4f2724  # v9.27.0
+    hooks:
+      - id: commitlint
+        stages: [commit-msg]
+        # The hook's own definition reads only .git/COMMIT_EDITMSG; passing the
+        # file lets CI lint any message through --commit-msg-filename.
+        pass_filenames: true
+        additional_dependencies: ["@commitlint/config-conventional"]

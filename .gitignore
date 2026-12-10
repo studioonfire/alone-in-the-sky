@@ -1,0 +1,18 @@
+# Godot
+.godot/
+/android/
+*.translation
+export_credentials.cfg
+override.cfg
+
+# Builds and reports
+build/
+reports/
+app/build_info.json
+
+# Atomic-write leftovers
+*.tmp
+
+# macOS
+._*
+.DS_Store

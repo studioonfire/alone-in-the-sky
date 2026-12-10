@@ -1,0 +1,8 @@
+[files]
+extend-exclude = [".godot/", "addons/", "*.tscn", "*.tres", "*.import", "*.po", "*.pot"]
+
+[default]
+check-filename = true
+locale = "en"
+
+[default.extend-words]

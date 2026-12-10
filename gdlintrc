@@ -1,0 +1,35 @@
+# gdlintrc  (gdtoolkit 4.x; YAML). Keys omitted fall back to defaults.
+disable: []
+excluded_directories: !!set {.git: null, .godot: null, addons: null}
+max-line-length: 100
+max-file-lines: 400
+function-arguments-number: 5
+max-returns: 4
+max-public-methods: 12
+tab-characters: 1
+class-definitions-order:
+  - tools
+  - classnames
+  - extends
+  - docstrings
+  - signals
+  - enums
+  - consts
+  - staticvars
+  - exports
+  - pubvars
+  - prvvars
+  - onreadypubvars
+  - onreadyprvvars
+  - others
+# the rules below are enabled by being present with a null value (as in the defaults)
+duplicated-load: null
+expression-not-assigned: null
+unnecessary-pass: null
+unused-argument: null
+comparison-with-itself: null
+trailing-whitespace: null
+mixed-tabs-and-spaces: null
+no-elif-return: null
+no-else-return: null
+# unused-variable: null   # master only (post-4.5.0)

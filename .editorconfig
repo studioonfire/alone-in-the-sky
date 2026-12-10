@@ -1,0 +1,32 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.gd]
+indent_style = tab
+indent_size = 4
+max_line_length = 100
+gdscript_formatter_quote_style = double
+gdscript_formatter_format_on_save = true
+
+[*.{tscn,tres,godot,import,cfg}]
+# Godot-generated files: Godot writes these with its own conventions
+indent_style = unset
+trim_trailing_whitespace = unset
+insert_final_newline = unset
+
+[*.{yml,yaml,json}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Numbered-list continuations need 3 spaces, so Markdown fixes the style only
+indent_style = space
+
+[*.sh]
+indent_style = space
+indent_size = 2

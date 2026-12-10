@@ -1,0 +1,5 @@
+# There is no iOS CI until the Apple account exists
+
+Godot's official iOS templates no longer run in the Simulator, so installing on an iPhone needs a paid Apple Developer account, which the owner will get later. A compile-only job was considered (export the Xcode project, build with `CODE_SIGNING_ALLOWED=NO`), but on an empty GDScript game it can hardly fail, and it rested on three unverified details (a placeholder Team ID, the exported project path, the scheme name). So the foundation has no iOS preset and no iOS workflow. The iOS decisions that are already made stay recorded: minimum iOS 16.0 (ADR 0004), and signing through the profile *specifier* variable, because Godot 4.7.2 reads the release profile UUID from the debug variable. The iOS preset and `ios.yml` arrive with the Apple account, in their own plan.
+
+Sources: <https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html>, <https://docs.godotengine.org/en/stable/classes/class_editorexportplatformios.html>.

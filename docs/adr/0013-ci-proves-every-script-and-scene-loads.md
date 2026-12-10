@@ -1,0 +1,5 @@
+# CI proves that every script and scene loads, because Godot exits 0 on script errors
+
+`godot --headless --import` and `--editor --quit` return exit code 0 even when a script fails to compile, so a green run proves nothing about the game. CI therefore runs the scene `tools/ci/load_all.tscn` (`godot --headless --path . res://tools/ci/load_all.tscn`), whose script loads every `.gd`, `.tscn` and `.tres` outside `addons/` and `.godot/`, instantiates and frees every scene (so a broken node path or a script error in `_init` also fails), and quits with code 1 on any failure. It runs as a scene, not a bare `--script`, because only a running scene has the autoloads live: a bare script reports every file that names an autoload as broken. The step also fails when the log contains `SCRIPT ERROR` or `Parse Error`. The same gate runs before every export, so no artifact is built from a project that does not load.
+
+Sources: <https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html>; the measured exit codes are a community report, cited in `docs/research/2026-12-10-gdscript-quality-gates.md` section 2.
