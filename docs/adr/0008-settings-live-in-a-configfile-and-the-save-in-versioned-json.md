@@ -21,3 +21,9 @@ Sources: <https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html>
 - **Content is referenced by stable string IDs** (`"planet.mars"`), never by `res://` path, UID or array index, so moving or renaming files never breaks a Save.
 - **No player or install identity lives in the Save.** iOS restores `user://` from iCloud onto a new device, so an ID stored there would be cloned; identity arrives with the server (ADR 0021) and gets its own storage decision then.
 - Timestamps in the Save are integer milliseconds UTC read through the Clock (ADR 0025).
+
+## Amended 2026-12-10 (skill review)
+
+- **Versions start at 1.** A Save without a `version` is not a Save. Migration `i` in `SaveStore.shipped_migrations()` turns version `i + 1` into `i + 2`, so a build at version N ships N − 1 of them; a test fails when `CURRENT_VERSION` is raised without its migration.
+- **The Settings file has no version yet.** It gets a `version` key, and its own migration, the first time a key is renamed or its meaning changes. Until then an unknown or mistyped key falls back to its default.
+- **JSON has no engine types.** A `Vector2` or `Color` in the payload is written as named floats (`{"x": 1.0, "y": 2.0}`), and every number comes back as a float.

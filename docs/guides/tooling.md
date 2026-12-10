@@ -77,6 +77,9 @@ With git 2.54 or later, prek registers the hooks in `.git/config` (`hook.prek-ma
 | `forbid-signing-material` | commit | keystores, profiles, APK/AAB/IPA, `export_credentials.cfg` | 0017 |
 | `uid-sidecar` | commit | a `.gd` without its `.uid` | 0023 |
 | `godot-features` | commit | `project.godot` `config/features` not matching `.godot-version` | 0015 |
+| `class-name-file` | commit | a script whose file name is not its `class_name` in snake_case | 0029 |
+| `literal-tr` | commit | `tr()` called on anything but a string literal | 0009, 0029 |
+| `no-runtime-load` | commit | `load()` in game code under `features/` or `shared/` (tests excepted) | 0029 |
 | `formatter-version` | commit | a local `gdscript-formatter` different from the pinned release | 0012 |
 | file hygiene, `editorconfig-checker`, `typos`, `rumdl`, `shellcheck`, `actionlint`, `zizmor`, `yamllint`, `gitleaks` | commit | broken files, typos, Markdown/shell/YAML/workflow mistakes, leaked secrets | 0015 |
 | `commitlint` | commit-msg | a message that is not `type(scope): lower-case subject` | 0015 |
@@ -97,6 +100,34 @@ Agents are held to the same gates (ADR 0023). `.claude/settings.json` registers 
 
 Agents check Godot APIs against Context7 `/websites/godotengine_en_stable`. No third-party Godot MCP server: none is official, and the most popular one has been idle since April 2026.
 
+## Tests
+
+- Runner: gdUnit4 6.2.3, vendored in `addons/gdUnit4/` (ADR 0014). `tools/test.sh` runs every suite under `res://features` and `res://shared`, locally, in the pre-push hook and in CI.
+- Throwaway user folder: the script writes a temporary `override.cfg` (`config/use_custom_user_dir=true`, `config/custom_user_dir_name="alone-in-the-sky-tests"`), empties that folder first and deletes `override.cfg` on exit, so a test never touches the player's Save or Settings. The same file sets `run/max_fps=0`: the game's 30 fps cap (ADR 0024) would otherwise make every awaited frame in a test cost 33 ms.
+- Headless: Godot starts with `--headless` and gdUnit4 with `--ignoreHeadlessMode`. Simulated input from gdUnit4's scene runner does not reach controls there; tests tap by pushing events into the viewport instead (`AGENTS.md` § Idioms).
+- Exit codes: `0` passed, `100` failures, `101` warnings (orphan nodes count), anything else a crash. `tools/test.sh` fails on any non-zero code, so an orphan node fails the run.
+- Reports: gdUnit4 writes `reports/` (git-ignored); CI uploads it.
+- No coverage tool: none exists for GDScript that runs headless in CI.
+- Load gate: `tools/godot.sh --headless --path . res://tools/ci/load_all.tscn` loads every `.gd`, `.tscn` and `.tres`, puts every scene in the tree for one frame, counts every error the engine logs (`tools/ci/error_counter.gd`) and exits 1 on any (ADR 0013). Godot itself exits 0 on script errors, which is why this exists.
+
+## Translations
+
+- Catalogues: `shared/translations/messages.pot` (the template), `en.po` and `it.po`, registered under Project Settings → Localization → Translations with `en` as the fallback (ADR 0009). The `Settings` autoload picks the language: the saved choice, else the system language when it is `en` or `it`, else English; it re-reads the system language when the app comes back from the background.
+- Adding a string: write it in code as `tr("English text")` inside the node's `_retranslate()`; regenerate the template in Project Settings → Localization → Template Generation (every `.gd` and `.tscn` that calls `tr()`); add the `msgid` with its `msgstr` to both `.po` files.
+- Completeness: `shared/tests/translations_test.gd` fails when a `msgid` of the template is missing from a catalogue or has an empty Italian `msgstr`.
+- Pseudolocalization: debug builds have a switch in the Settings Overlay that turns every text into an accented, longer string, which shows text not routed through `tr()` and labels that clip.
+
+## Logs
+
+- Debug builds write log files: `debug/file_logging/enable_file_logging.debug=true` (a feature-tag override, like Godot's default `.pc`). Release builds write none.
+- Where: `user://logs/godot.log`, rotated. On macOS that is `~/Library/Application Support/Godot/app_userdata/Alone in the Sky/logs/`; on Android, inside the app's private files.
+- Pull from a phone (debug build only): `adb shell run-as com.studioonfire.aloneinthesky.debug ls files/logs`, then `adb shell run-as com.studioonfire.aloneinthesky.debug cat files/logs/godot.log`. Live: `adb logcat -s godot`.
+
+## Editor
+
+- `input_devices/pointing/emulate_touch_from_mouse=true`: a left click in the editor or a desktop run also produces an `InputEventScreenTouch`. Today's code reads only `InputEventMouseButton` (a touch on a phone arrives as one too, through `emulate_mouse_from_touch`), so the setting changes nothing yet; it is kept so future touch-only code (drags, multi-touch) can be tried on the desktop.
+- The GDQuest formatter add-on formats on save; the prek hook checks the same release.
+
 ## History and gotchas
 
 - 2026-12-10: scripts lost their executable bit, `Player.gd` and `player.gd` were the same file, and `._*` files appeared next to every file. Cause: the repository sat on the exFAT drive. Fix: the case-sensitive APFS image (ADR 0026).
@@ -104,3 +135,5 @@ Agents check Godot APIs against Context7 `/websites/godotengine_en_stable`. No t
 - 2026-12-10: `prek run commitlint --commit-msg-filename <file>` linted `.git/COMMIT_EDITMSG` instead of the file. Cause: the hook's own definition sets `pass_filenames: false` and calls `commitlint --edit`. Fix: `pass_filenames: true` in our config, so the file is passed to `--edit`.
 - 2026-12-10: every file copied from the exFAT drive was executable, so `check-executables-have-shebangs` failed. Fix: `chmod -x` on every file without a shebang, once, after the move to APFS.
 - 2026-12-10: `realpath --relative-to` does not exist on macOS. Fix: the agent hook strips the repository root with `${file#"${root}"/}`.
+- 2026-12-10: taps in tests never reached the button. Cause: in headless runs the canvas_items stretch maps window coordinates onto the 720 viewport with a scale, so a pushed event landed elsewhere; gdUnit4's own input simulation does the same. Fix: `get_viewport().push_input(event, true)` (viewport coordinates), a frame between press and release.
+- 2026-12-10: test data survived between runs. Cause: `tools/test.sh` emptied `Godot/app_userdata/alone-in-the-sky-tests`, but with `use_custom_user_dir` Godot puts the folder directly under `~/Library/Application Support` (Linux: `~/.local/share`). Fix: the script now empties that folder.

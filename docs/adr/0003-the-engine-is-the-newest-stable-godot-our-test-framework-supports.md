@@ -8,3 +8,5 @@ The project always runs the newest `-stable` Godot listed on the official downlo
 - **Lock 4.7.2 until a later plan**: drifts away from the newest stable the owner asked for.
 
 Sources: <https://godotengine.org/download/archive/>, <https://docs.godotengine.org/en/stable/about/release_policy.html>.
+
+Resolved on 2026-12-10: Godot 4.7.2-stable, gdUnit4 6.2.3 (`shared/tests/strict_idioms_test.gd` passes on it under the full warning set).
