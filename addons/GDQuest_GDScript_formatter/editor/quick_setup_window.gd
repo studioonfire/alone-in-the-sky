@@ -12,13 +12,13 @@ enum ButtonActions {
 	UPDATE_ADDON,
 	OPEN_WEBSITE,
 }
-enum Settings {
+enum QuickSetting {
 	FORMAT_ON_SAVE,
 	LINT_ON_SAVE,
 }
 
 signal button_pressed(action: ButtonActions)
-signal setting_change_requested(setting: Settings, value: Variant)
+signal setting_change_requested(setting: QuickSetting, value: Variant)
 
 @onready var _addon_version_label: Label = %AddonVersionLabel
 @onready var _formatter_version_label: Label = %FormatterVersionLabel
@@ -90,11 +90,11 @@ func _ready() -> void:
 	)
 	_format_on_save_toggle.toggled.connect(
 		func(state: bool) -> void:
-			setting_change_requested.emit(Settings.FORMAT_ON_SAVE, state),
+			setting_change_requested.emit(QuickSetting.FORMAT_ON_SAVE, state),
 	)
 	_lint_on_save_toggle.toggled.connect(
 		func(state: bool) -> void:
-			setting_change_requested.emit(Settings.LINT_ON_SAVE, state),
+			setting_change_requested.emit(QuickSetting.LINT_ON_SAVE, state),
 	)
 
 	_update_setting_ui()
@@ -113,17 +113,17 @@ func set_formatter_version(version: String) -> void:
 		_formatter_version_label.text = _formatter_version
 
 
-func set_setting_state(setting: Settings, value: Variant) -> void:
+func set_setting_state(setting: QuickSetting, value: Variant) -> void:
 	_setting_states.set(setting, value)
 	if is_node_ready():
 		_update_setting_ui()
 
 
 func _update_setting_ui() -> void:
-	if _setting_states.has(Settings.FORMAT_ON_SAVE):
-		var state = _setting_states.get(Settings.FORMAT_ON_SAVE)
+	if _setting_states.has(QuickSetting.FORMAT_ON_SAVE):
+		var state = _setting_states.get(QuickSetting.FORMAT_ON_SAVE)
 		_format_on_save_toggle.button_pressed = state == true
 
-	if _setting_states.has(Settings.LINT_ON_SAVE):
-		var state = _setting_states.get(Settings.LINT_ON_SAVE)
+	if _setting_states.has(QuickSetting.LINT_ON_SAVE):
+		var state = _setting_states.get(QuickSetting.LINT_ON_SAVE)
 		_lint_on_save_toggle.button_pressed = state == true

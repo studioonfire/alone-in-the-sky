@@ -8,3 +8,11 @@ Addons are copied into the repository at a tagged release (ADR 0016). An update 
 | `addons/GDQuest_GDScript_formatter/` | <https://github.com/GDQuest/GDScript-formatter> | `0.28.0` | `468ca8d21a1a8a5d7d49285a4dcd5361ce7bf6ab` | format-on-save in the editor, same release as the prek hook (ADR 0012); taken from the release's `godot-addon.zip` |
 
 The formatter add-on keeps its upstream folder name: its scripts load each other by `res://addons/GDQuest_GDScript_formatter/…` paths.
+
+## Local patches
+
+Redo these on every update; `src/shared/tests/addon_scripts_test.gd` fails when one is lost.
+
+| Addon | Patch | Why |
+|---|---|---|
+| `GDQuest_GDScript_formatter` `0.28.0` | the `Settings` enum of `editor/quick_setup_window.gd` is renamed `QuickSetting`, in that file and in `plugin.gd` | our `Settings` autoload shadows the name, and the plugin did not parse (issue #7) |

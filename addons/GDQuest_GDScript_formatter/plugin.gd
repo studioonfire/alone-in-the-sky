@@ -257,7 +257,7 @@ func _enter_tree() -> void:
 					OS.shell_open("https://www.gdquest.com/")
 	)
 	quick_setup_window.setting_change_requested.connect(
-		func(setting: QuickSetupWindow.Settings, value: Variant) -> void:
+		func(setting: QuickSetupWindow.QuickSetting, value: Variant) -> void:
 			_setting_updated_via_quick_setup = true
 			set_editor_setting(_get_quick_setup_setting_name(setting), value),
 	)
@@ -279,19 +279,19 @@ func _enter_tree() -> void:
 
 
 func _update_quick_setup_settings_display() -> void:
-	for setting: QuickSetupWindow.Settings in [
-		QuickSetupWindow.Settings.FORMAT_ON_SAVE,
-		QuickSetupWindow.Settings.LINT_ON_SAVE,
+	for setting: QuickSetupWindow.QuickSetting in [
+		QuickSetupWindow.QuickSetting.FORMAT_ON_SAVE,
+		QuickSetupWindow.QuickSetting.LINT_ON_SAVE,
 	]:
 		var state = get_editor_setting(_get_quick_setup_setting_name(setting))
 		quick_setup_window.set_setting_state(setting, state)
 
 
-func _get_quick_setup_setting_name(setting: QuickSetupWindow.Settings) -> String:
+func _get_quick_setup_setting_name(setting: QuickSetupWindow.QuickSetting) -> String:
 	match setting:
-		QuickSetupWindow.Settings.FORMAT_ON_SAVE:
+		QuickSetupWindow.QuickSetting.FORMAT_ON_SAVE:
 			return SETTING_FORMAT_ON_SAVE
-		QuickSetupWindow.Settings.LINT_ON_SAVE:
+		QuickSetupWindow.QuickSetting.LINT_ON_SAVE:
 			return SETTING_LINT_ON_SAVE
 	return ""
 
