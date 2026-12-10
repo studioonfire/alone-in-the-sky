@@ -1,0 +1,43 @@
+msgid ""
+msgstr ""
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Alone in the sky"
+msgstr "Solo nel cielo"
+
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgid "Music"
+msgstr "Musica"
+
+msgid "Sound effects"
+msgstr "Effetti sonori"
+
+msgid "Language"
+msgstr "Lingua"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Haptics"
+msgstr "Vibrazione"
+
+msgid "Version"
+msgstr "Versione"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Debug info"
+msgstr "Info debug"
+
+msgid "Pseudolocalization"
+msgstr "Pseudolocalizzazione"

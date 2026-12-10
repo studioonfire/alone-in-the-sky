@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Called by /iso-push when it cuts a version: .iso/release-hook <previous> <next> <from>.
+# Mirrors <next> into project.godot (ADR 0019) and prints the files it changed.
+set -euo pipefail
+
+next="${2:?usage: release-hook <previous> <next> <from>}"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+project="${root}/project.godot"
+
+if ! grep -qE '^config/version="[^"]*"$' "${project}"; then
+  echo "release-hook: no config/version line in project.godot" >&2
+  exit 1
+fi
+
+tmp="$(mktemp)"
+sed -E "s/^config\/version=\"[^\"]*\"$/config\/version=\"${next}\"/" "${project}" >"${tmp}"
+cat "${tmp}" >"${project}"
+rm -f "${tmp}"
+echo "project.godot"
